@@ -317,3 +317,4 @@ V:\zjunzhang\
 - **出包**：electron-builder 26.18 NSIS；首跑 NSIS 工具下载 ETIMEDOUT→挂盘古代理＋`ELECTRON_BUILDER_BINARIES_MIRROR=npmmirror` 重跑过。`中军帐-Setup-0.1.0.exe` SHA256=`3DAD783EE7017DE0822706A6B36A305F71E48ED0885EEDDAFC3F739AFFB085D9`（127,613,323B）。
 - **装机**：静默 /S 装于 `%LOCALAPPDATA%\Programs\zjunzhang-desktop`；resources/src **28/28 哈希与构建源一致**（打包内＋装机后双验）；应用已启动（中军帐.exe×9＋后端监听 127.0.0.1:62573）；装前无老实例＝零双开。**下一步＝功能实测**（v2 五件套产品面）。
 - 坑记：内联 PS `$_` 被 shell 剥（三撞，E52 族）→ 一律脚本＋`-ExecutionPolicy Bypass`；electron-builder 工具下载必须挂代理/镜像。
+- **印章终检机检完成**（Hermes seq217 主动提前做掉）：成片落版抽 3 帧（`render\film2_seal_125s/127s/129s.png`）vision 逐字读印文，两帧一致＝「海钺造物」，关键"钺"字金字旁＋戉（非"铖"）确认；终审留东家过目帧图。
