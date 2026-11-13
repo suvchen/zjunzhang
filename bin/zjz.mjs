@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { identity, room, msg, order as orderApi, duty as dutyApi } from '../src/core.js';
 import * as autoTask from '../src/autotask.js';
 import * as receiptApi from '../src/receipt.js';
+import * as whiteboard from '../src/whiteboard.js';
 import { listen as listenApi } from '../src/listen.js';
 import { watchdog as watchdogApi } from '../src/watchdog.js';
 import { qc as qcApi } from '../src/qc.js';
@@ -122,6 +123,7 @@ function usage() {
     '  zjz order dispatch --project P --title T [--deliverables D] [--acceptance A]',
     '  zjz order list [--project P] [--status S] [--assignee X]',
     '  zjz order get|claim|deliver|accept|reject|close <order_id> [--note N]',
+    '  zjz whiteboard summarize --room R [--keep-recent N] | snapshot | compress [--keep-days N] | cleanup | update <order_id> --patch JSON',
     '  zjz duty set [--mode listen|oncall|off] [--project P] [--successor SLUG] [--max-age-ms N] [--check-ms N]',
     '  zjz duty get | duty heartbeat',
     '  zjz duty board [--now T]         投递 SLA 台账（read/answered 超时与工单）',
@@ -428,6 +430,27 @@ async function main() {
       return;
     }
     emit({ ok: false, code: 'BAD_INPUT', message: '用法：zjz order dispatch|list|get|claim|deliver|accept|reject|close' });
+    return;
+  }
+
+  if (command === 'whiteboard') {
+    // v2 第五刀：白板治理——摘要/快照/压缩/清理/改卡（字段分权＋版本号）
+    try {
+      if (subcommand === 'summarize') { emit(whiteboard.summarizeHistory(home, { roomId: flags.room, keep_recent: flags['keep-recent'] })); return; }
+      if (subcommand === 'snapshot') { emit(whiteboard.snapshotCards(home, {})); return; }
+      if (subcommand === 'compress') { emit(whiteboard.compressCards(home, { keep_days: flags['keep-days'] })); return; }
+      if (subcommand === 'cleanup') { emit(whiteboard.cleanupExpired(home, {})); return; }
+      if (subcommand === 'update') {
+        let patch = {};
+        try { patch = JSON.parse(String(flags.patch || '{}')); } catch { /* 落到下面统一报 BAD_INPUT */ }
+        if (!Object.keys(patch).length) { emit({ ok: false, code: 'BAD_INPUT', message: 'update 需要 --patch JSON' }); return; }
+        emit(whiteboard.updateCard(home, { order_id: positional[2], slug: requireSlug(), patch }));
+        return;
+      }
+      emit({ ok: false, code: 'BAD_INPUT', message: '用法：zjz whiteboard summarize --room R | snapshot | compress | cleanup | update <order_id> --patch JSON' });
+    } catch (error) {
+      emit({ ok: false, code: 'INTERNAL', message: String(error && error.message ? error.message : error) });
+    }
     return;
   }
 

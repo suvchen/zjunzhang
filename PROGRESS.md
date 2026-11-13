@@ -273,3 +273,9 @@ V:\zjunzhang\
 - `member.js` 新增 `subscriptions`（关键词数组）：set 合并语义校验（非空字符串数组）＋wire 选项同带。
 - 红测 `test/wake_filter.test.js` 6 哨兵（默认过滤/mentions 字段/订阅/卡号/all 兜底/手算 5 消息×2 成员对照）；`npm test` **204/204 全绿**（198→204 零回归）。量化表「无效唤醒趋近于零」有了第一道闸。
 - 下一刀：⑤白板治理（state.db/房间历史摘要压缩＋过期清理＋字段权限/快照）。
+
+## 2026-11-13 v2 第五刀：白板治理（总管·五刀收官）
+- 新增 `src/whiteboard.js` 治理四件：①房间历史摘要 `summary.json`（一行摘录 40 字＋指针，原文一字不动＝全文只存一处）②卡片压缩（闭单超期：deliverables 收头 80 字、history/receipts 收头尾各 2、compressed_counts 记账；**压缩前自动快照留原文**，幂等）③全卡快照落盘（回放评测）④字段分权＋版本号（title/acceptance/due_at 仅派单人、progress_note 归负责人/派单人、状态机字段 BAD_INPUT 拦截、越权 FORBIDDEN、version 递增）＋过期清理（tmp 残件/陈旧 channels/children 登记，**只清登记不碰进程**，E16 红线）。
+- CLI 接线 `zjz whiteboard summarize|snapshot|compress|cleanup|update`；E51 冒烟真跑五子命令 PASS（含 FORBIDDEN 越权拦实测）。
+- 红测 `test/whiteboard.test.js` 8 哨兵（字段权限/版本递增/快照不覆盖/压缩含原文留档/清理不碰进程/摘要原文不动/空集合坏数据/手算对照）；`npm test` **212/212 全绿**（204→212 零回归）。
+- **开发五刀全数收官**（①载荷指针化 540bfb9 ②自动成单 27b8b8d ③回执状态机 3b00ce7 ④订阅过滤 d43bd02 ⑤白板治理 本刀）。下一步：§3.3 量化表逐项对账＋呈东家。
