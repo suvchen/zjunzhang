@@ -90,3 +90,21 @@ test('哨兵6 手算对照：5 消息×2 成员，逐条对程序总计', () => 
   assert.equal(keptB.length, 1, '手算：1');
   assert.deepEqual(keptB.map((m) => m.seq), [4]);
 });
+
+test('哨兵7 收紧：裸名不拉、@名才拉（正文含 handle 子串不再是唤醒理由）', () => {
+  const home = tmpHome();
+  const registered = { slug: SLUG, mention_handles: ['Hermes'] };
+  const messages = [msg(1, 'Hermes 干活'), msg(2, '@Hermes 干活')];
+  const kept = filterRelevant(home, registered, SLUG, messages);
+  assert.equal(kept.length, 1, JSON.stringify(kept));
+  assert.equal(kept[0].seq, 2);
+});
+
+test('哨兵8 收紧：@token 边界——前缀撞名不拉，短称模糊才拉', () => {
+  const home = tmpHome();
+  const registered = { slug: SLUG, mention_handles: ['MiMo', 'Hermes'] };
+  const messages = [msg(1, '@HermesX 干活'), msg(2, '@MiMo 帮看')];
+  const kept = filterRelevant(home, registered, SLUG, messages);
+  assert.equal(kept.length, 1, JSON.stringify(kept));
+  assert.equal(kept[0].seq, 2, '前缀撞名不命中；短称模糊命中（与成单口径一致）');
+});

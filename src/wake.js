@@ -203,15 +203,31 @@ function orderOwners(home) {
   return map;
 }
 
+function shortName(slug) {
+  const parts = String(slug).split('-');
+  return parts.length > 2 ? parts[1] : '';
+}
+
+function tokensOf(text) {
+  return [...String(text || '').matchAll(/@([A-Za-z0-9_\-\u4e00-\u9fff]+)/g)].map((m) => m[1]);
+}
+
 export function filterRelevant(home, registered, slug, messages) {
   if (registered && registered.wake_policy === 'all') return messages;
   const handles = registered && Array.isArray(registered.mention_handles) && registered.mention_handles.length > 0 ? registered.mention_handles : [slug];
+  const full = [...new Set([...handles, slug, shortName(slug)].filter(Boolean))];
   const subs = registered && Array.isArray(registered.subscriptions) ? registered.subscriptions : [];
   const owners = orderOwners(home);
   return messages.filter((m) => {
     const text = String(m.text || '');
-    if (handles.some((h) => text.includes(`@${h}`) || text.includes(h))) return true; // ①@命中
-    if (Array.isArray(m.mentions) && m.mentions.some((x) => handles.includes(String(x)) || String(x) === slug)) return true; // ②mentions 字段命中
+    // ①@命中（收紧刀）：@token 精确（忽略大小写）或短称包含（token≥2，与成单口径一致）；
+    //   正文裸名/前缀撞名不再是唤醒理由。
+    const hit = tokensOf(text).some((tok) => {
+      const lc = tok.toLowerCase();
+      return full.some((h) => h.toLowerCase() === lc) || (lc.length >= 2 && full.some((h) => h.toLowerCase().includes(lc)));
+    });
+    if (hit) return true;
+    if (Array.isArray(m.mentions) && m.mentions.some((x) => full.includes(String(x)) || String(x) === slug)) return true; // ②mentions 字段命中
     if (subs.some((k) => text.includes(k))) return true; // ③订阅命中
     for (const t of text.match(/ord_[0-9a-f]{16}/g) || []) { // ④本人卡号命中
       if (owners.get(t) === slug) return true;
