@@ -264,6 +264,14 @@ async function main() {
     // E22：CLI 侧回帖也是回帖——zjz send 走 core.msg.send，不经 serve 的 POST 钩子，
     // 不补这一刀 answered_at 就永不写（fresh_home_check 实弹抓到的第三条路径）。
     if (sent.ok) deliveryApi.markAnsweredByAuthor(home, { author: slug });
+    // v2 第二刀：CLI 发帖同路——@即成单（任务卡四件套），与 serve POST 入口同规则、幂等防双响。
+    if (sent.ok) {
+      try {
+        sent.auto_orders = autoTask.autoOrderFromMessage(home, { room_id: roomId, msg_id: sent.id, seq: sent.seq, author: slug, text, mentions: flags.mentions });
+      } catch (error) {
+        sent.auto_orders = { ok: false, code: 'AUTO_ORDER_ERROR', message: String(error && error.message ? error.message : error) };
+      }
+    }
     emit(sent);
     return;
   }

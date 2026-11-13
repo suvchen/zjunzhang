@@ -13,6 +13,7 @@ import { wake as wakeApi } from './wake.js';
 import { member as memberApi } from './member.js';
 import { listen as listenApi } from './listen.js';
 import { appendEvent } from './events.js';
+import * as autoTask from './autotask.js';
 
 const DEFAULT_PORT = 8788;
 const POLL_MS = 100;
@@ -734,7 +735,17 @@ function makeHandler(home, broker) {
             }
           }
         }
-        json(response, result.ok ? 200 : statusFor(result.code), result);
+        // v2 第二刀：@即成单——消息进房即自动开任务卡（ID/负责人/截止/验收四件套），
+        // 全文只存卡内（白板层）；成单失败不拦发消息，错误随响应落证。
+        let autoOrders = null;
+        if (result.ok) {
+          try {
+            autoOrders = autoTask.autoOrderFromMessage(home, { room_id: roomId, msg_id: result.id, seq: result.seq, author: body.slug, text: body.text, mentions: body.mentions });
+          } catch (error) {
+            autoOrders = { ok: false, code: 'AUTO_ORDER_ERROR', message: String(error && error.message ? error.message : error) };
+          }
+        }
+        json(response, result.ok ? 200 : statusFor(result.code), result.ok ? { ...result, auto_orders: autoOrders } : result);
         return;
       }
       const streamMatch = url.pathname.match(/^\/api\/rooms\/([^/]+)\/stream$/);
