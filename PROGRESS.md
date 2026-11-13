@@ -310,3 +310,10 @@ V:\zjunzhang\
 - **宣传片 16/16 出片**（Hermes seq211，单卡 ord_4a88d6417ad65187 四态走完）：组片母版 `film2_fullfilm_20261113.mp4`（131.00s）＋字幕正片 `film2_fullfilm_sub_20261113.mp4`（whisper 词级卡点 ASS 63 条），预验 **10/10 全过**（时长对账/编码/字幕五规则零违规）＋抽帧目检。路径：`V:\zjunzhang\.work\video-2026-11-12\render\`。两技术坑（concat 直拷丢尾段音轨、ass 滤镜不吃盘符冒号）由 Hermes 记入后期技能。
 - **回执联动工单**（实弹抓"四态走完但 status 仍 dispatched"双轨脱节）：`receipt.js advanceOnDone`——完成回执自动推 delivered（dispatched/claimed），幂等重放顺手自愈掉账；哨兵9 全链（回执→交付→accept→close），npm test **218/218 全绿**。
 - **真环境全环铁证**：ord_4a88d6417ad65187 自动成单→送达→in_progress→done→自愈交付→验收→结单 closed，事件链哈希留痕。正片已呈东家审片；印章终检（落版逐字对【海钺造物】）随审片核对。
+
+## 2026-11-13 晚 v2 装机（总管·东家令"先装机再测功能"）
+- **血缘勘定**：构建源＝`.work\e48-room-delete-codex` 工作树（detached `6efa011`，301 提交线，含 P0 outbox/SSE/桌面线）；v2 线＝oss-release（32 提交，与构建线**无共同祖先**）→ 跨线移植。
+- **移植**：新工作树 `.work\v2-integrate`（分支 v2-integrate@6efa011）cherry-pick 13 个 v2 码提交（2fd80dd 构建线已有跳过）；文档冲突取构建线、码冲突双向并（adapter 残括号 1 处修；wake 合流＝构建线 @token 归一匹配＋v2 默认翻转/订阅/卡号通道；bin 双向并 P0 投递＋成单/回执）。**合流线 npm test 321/321 全绿**（构建线 283＋v2 哨兵 38）。
+- **出包**：electron-builder 26.18 NSIS；首跑 NSIS 工具下载 ETIMEDOUT→挂盘古代理＋`ELECTRON_BUILDER_BINARIES_MIRROR=npmmirror` 重跑过。`中军帐-Setup-0.1.0.exe` SHA256=`3DAD783EE7017DE0822706A6B36A305F71E48ED0885EEDDAFC3F739AFFB085D9`（127,613,323B）。
+- **装机**：静默 /S 装于 `%LOCALAPPDATA%\Programs\zjunzhang-desktop`；resources/src **28/28 哈希与构建源一致**（打包内＋装机后双验）；应用已启动（中军帐.exe×9＋后端监听 127.0.0.1:62573）；装前无老实例＝零双开。**下一步＝功能实测**（v2 五件套产品面）。
+- 坑记：内联 PS `$_` 被 shell 剥（三撞，E52 族）→ 一律脚本＋`-ExecutionPolicy Bypass`；electron-builder 工具下载必须挂代理/镜像。
