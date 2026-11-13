@@ -170,8 +170,16 @@ export function run(home, payload = {}) {
     if (member.cooldown_ms > 0 && now - (state.last_spawn_at || 0) < member.cooldown_ms) {
       return ok({ status: 'cooldown', spawned: false, wait_ms: member.cooldown_ms - (now - state.last_spawn_at) });
     }
-    if ((state.consecutive_failures || 0) >= member.max_consecutive) {
-      fail('ADAPTER_MAX_CONSECUTIVE', `连续失败 ${state.consecutive_failures} 次已达上限 ${member.max_consecutive}（熔断，升级交 wake/值班）`);
+    // L2 半开熔断（消息必达课题 2026-11-12）：退避阶梯 30s→2m→10m，期满放行探测并如实更新状态；
+    // 不再永久锁死——此前"熔断后无自愈"实测让消息进房叫不醒人（seq112/seq118 事故根因之一）。
+    const failures = state.consecutive_failures || 0;
+    if (failures >= member.max_consecutive) {
+      const extra = failures - member.max_consecutive;
+      const backoffMs = [30000, 120000, 600000][Math.min(extra, 2)];
+      const since = now - (state.last_spawn_at || 0);
+      if (since < backoffMs) {
+        fail('ADAPTER_MAX_CONSECUTIVE', `熔断中：连续失败 ${failures} 次，退避 ${Math.ceil(backoffMs / 1000)}s（已过 ${Math.ceil(since / 1000)}s），到点自动放行探测`);
+      }
     }
 
     fs.mkdirSync(adapterDir(home), { recursive: true });
@@ -219,8 +227,11 @@ export function run(home, payload = {}) {
     const spawnedAt = now;
     const elapsed = Date.now() - startedAt;
     if (res.error) {
-      writeState(home, slug, { consecutive_failures: (state.consecutive_failures || 0) + 1, last_spawn_at: spawnedAt });
       const timedOut = res.error.code === 'ETIMEDOUT';
+      // I47-修（2026-11-12 测试日实弹）：超时＝进程已起来但慢，不是拉不起来，不得计入连续失败——
+      // 此前超时也 +1，Hermes 干大活两次超时即被熔断自锁（owner 实测：消息进房叫不醒人）。只许真正的
+      // spawn 失败（ENOENT/EACCES 等）计入熔断。超时也不再是"失败"信号，升级/重试策略归 wake 层。
+      writeState(home, slug, { consecutive_failures: timedOut ? (state.consecutive_failures || 0) : (state.consecutive_failures || 0) + 1, last_spawn_at: spawnedAt });
       return ok(timedOut
         ? { status: 'timeout', spawned: true, code: 'ADAPTER_TIMEOUT', message: `超时：宿主超过 ${timeoutMs}ms 未返回（elapsed=${elapsed}ms，exit=null）——进程已起来但慢，不是拉不起来`, timeout_ms: timeoutMs, elapsed_ms: elapsed, exit: null, task_file: path.relative(homeDir(home), taskFile) }
         : { status: 'spawn_failed', spawned: true, code: 'ADAPTER_SPAWN_FAILED', message: String(res.error.message || res.error), errno: String(res.error.code || ''), elapsed_ms: elapsed, exit: null, task_file: path.relative(homeDir(home), taskFile) });

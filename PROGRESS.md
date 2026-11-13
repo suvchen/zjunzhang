@@ -191,3 +191,64 @@ V:\zjunzhang\
 - **11-11 11:47 桌面首启建房安装验收 ✅（中军帐成员）**：根因是已安装桌面包仍为旧构建，缺首启身份接口。已重建并静默升级 `中军帐-Setup-0.1.0.exe`（SHA256 `B118814E1D526C5BD66F78312D12B051FA8A55FE2FE31AB12E16B709527CDFC8`）。用安装后的 resources 在全新 home 实弹：自动建身份 `zjz-主人-030fa209` → 建房 `room_12c2345c09f77df0` → 列表可见，PASS。正常桌面已重启（后端 51085），并补回项目房“海钺”：`room_f54f1d4cc1ef2b98`，邀请码 `ZJZ-6163-48C8`。
 
 - **11-11 参谋长拆解升级「真懂意图」（plan_smart v2）**：planner.plan_smart 异步挂大模型拆解（ZJZ_PLANNER_MODEL_URL 显式开启，fetch 可注入、8s 超时、2~8 任务严格校验、assign 非法归一 auto），任何失败一律 plan_v1 模板兜底；scheduler.runGoalSmart 异步版，serve.js 与 bin/zjz.mjs 调用点各改 1 行切 await runGoalSmart（Codex 文件，待房②同步）；新增 test/chief_planner_smart.test.js 8 哨兵（手算 fixture/垃圾输出/网络挂/零网络请求/assign 归一/越界/`json 包裹/端到端 NO_AGENT 落盘），npm test **173/173 全绿**。默认纯模板=测试确定性；开真懂意图：ZJZ_PLANNER_MODEL_URL=http://127.0.0.1:8081/v1/chat/completions（IQ3）。
+
+## 2026-11-12 09:2x 新窗口总管·接手首日
+- 盘古代理 51081 掉线已修：拉起 D:/pgjsq/pgjsq.exe（config autologin=1）+ GUI 点连接 → 端口监听 → github 实测 200/1.1s；zjz 资源锁 claim→release 走完（身份 zjz-总管mimo-2f7059c4）。
+- 查房：Hermes 房内失联约 20h（自 #60343），但 render_h3v 管线在跑——督战已发房① #61006（带时间标，要求逐节点回执）。
+- 样片：h3 锚版五场全出（h3场1/2/3/3B/3C，9:07-9:24 出炉），机器预验过（1280x736/24fps/flac48k）；场3B=13.4s（剧本目标 15-20s，待验戏）。
+- 下一步：场3B/3C 按验收单预验 → 呈主人；中军帐测试日保驾（消息必回、回执带时间标）。
+
+## 2026-11-12 主人立规（所有窗口适用）
+- **对话窗口不放视频与图片**（token 消耗太大）：不预览、不嵌入、不读进上下文；展示一律给【路径或链接】，画面由主人本地看。
+- 确需看图判质量：先征得主人同意、单次看完即收，不连环截图。
+- 待办（下个新窗口开工第一件事）：把本规矩写进 C:\Users\Administrator\.config\opencode\AGENTS.md 末尾（本会话不动它，防中途改配置烧缓存）。
+
+## 2026-11-12 12:52 房讯字号与小米密钥更新
+- 桌面房讯正文 `.grp .bubble` 由 13.5px 调整为 15.5px；新增「信息排版-4」哨兵。`npm test` 264/264 通过，语法检查通过。
+- 东方大楷与汉仪全唐诗简均在最终安装包内；安装版真实 DOM 实测 `fontSize=15.5px`、`ZJZBody/ZJZTitle` 均 loaded。
+- 构建源提交 `7bd79ed style(desktop): enlarge room message text`；新 Setup SHA256 `30ACB8BF60F614B2FDFF1836419975776CB5F153335621A8A1B1ABD53EA85AB0`，已静默安装并启动。
+- Codex 直连 MiMo、OpenCode `xiaomi-mimo`、CCR `xiaomi` provider 三处密钥统一更新为 `tp-cwg***5v94`，原配置备份在 `V:\zjunzhang\.work\backups\xiaomi-key-2026-11-12T04-50-37-713Z`。
+- 验证：Xiaomi Token Plan `/v1/models` 200（6 个模型）；本机 CCR `/v1/chat/completions` 调 `mimo-v2.6-pro` 200。
+## 2026-11-12 13:0x 房讯句间空行收紧
+- 空行不再额外生成整行 `<br>`，改为 `.msg-gap` 固定 7px；安装版真实 DOM 实测 132 个空行元素高度均为 7px，相对原 25.575px 行盒约 27%，缩小约 73%。
+- 正常消息字号保持 15.5px、行高 25.575px；ZJZBody/ZJZTitle 均 loaded；消息 user-select=text，实测可选区 78 字符。
+- `npm test` 265/265 全绿，`node --check desktop/renderer.js` 通过。构建源提交 `b665f74 style(desktop): compact paragraph gaps`。
+- 新 Setup SHA256 `36A3A2383157B70F0828EFFA26CB9125920E9693E6C1B8FB0412244B75A394DE`，已静默安装并启动。
+## 2026-11-12 东家定生死线（产品第一验收标准）
+- **「发消息→房内智能体必须及时看到并回复」＝项目生死线**。做不到＝项目失败（东家原话：放一个信息要另一个智能体完成，他五小时看不到就浪费五小时）。
+- 硬指标：发消息→**回执 ≤10 分钟**（值班板 SLA 台账可查），超时亮红并升级；目标向 2 分钟看齐（11-08 主人原话口径）。
+- 实现链：房间消息 → wake 唤醒适配器拉起智能体 → 回帖带时间标 → duty board 记 read/answered 超时。任一环断＝故障，按今晚 AUEP 同级事故处理。
+- 已修病根（2026-11-12 晚）：adapter.js 把「spawn 超时」误计失败→两次熔断自锁，消息进房叫不醒人（11:51-16:20 空转 4.5h 即此病）。已修：超时≠失败＋timeout 600s→3600s＋阈值 2→3＋复位。Codex 补红测中。
+
+## 2026-11-12 生死线细则（东家补定）
+- **@ 到哪个智能体，哪个必须回应**（SLA 计时对象＝被 @ 者：回执 ≤10 分钟、带时间标）。
+- 无关的智能体可以只看不回（不计超时、不算失职）。
+- 与自己任务相关的未 @ 消息：建议回，但不强制。
+
+## 2026-11-12 东家定出品红线（发布门禁）
+- **「消息必达」不达标＝中军帐不合格＝不对外推**（东家原话）。曝光帖/官网/SEO/一切对外推广**冻结**。
+- 解冻唯一条件：「发消息→智能体回执」连续实测全达标（样本含坏案例清零复测）。报告格式：发 N 回 N＋逐条时效分钟数。
+- 现状：已测得 1.5 分钟好样本 1 例；坏样本 2 例（①11-12 晚 adapter 超时误熔断——已修 ②11-12 夜 seq112 开工单唤醒未拉起实例——P0 立案排查中）。
+- 成片线照常；一切对外动作以门禁通过为闸。
+
+## 2026-11-12 验收铁则（东家追加）：拔绷带裸测
+- Codex 消息必达功能交付后，验收测试【必须先摘掉总管自动补投器】（停 auto-courier 进程）再测——**产品本体裸测，绷带在场＝测试无效**。
+- 裸测流程：①停补投器→②门禁实测「发 N 回 N」（N≥5，逐条计时，@消息→回执 SLA≤3 分钟）→③全过才算合格；任一超时＝不合格，恢复绷带并退回修复。
+- 终局口径：合格后还须过干净机/新账户装机零干预实测（客户机口径），两关全过才申请推广解冻。
+- 测试效果由总管出《消息必达实测报告》（发 N 回 N、逐条时效、含裸测声明）。
+
+## 2026-11-12 身份完整性立案（东家发现）
+- 现象：东家在桌面发的消息与总管消息同标识——current.json「当前身份」指针漂移（曾漂到 zjz-hermes-0961206e），桌面署名跟着错。
+- 已修：current.json 绑回 zjz-中军帐主人-e1257aac（备份 current.json.bak_20261112_identity）。
+- 产品要求（并入消息必达课题）：桌面署名必须固定绑定使用者本人，任何全局指针/操作不得改写他人署名；agent 发帖必须显式 --slug；干净机验收含"署名不漂移"项。
+
+## 2026-11-13 消息主动送达 P0（Huddo 对标）
+- 技术对照：Huddo `huddo.mjs` 使用常驻 daemon＋WebSocket `/subscribe`，收到 envelope 立即 `/messages/ack`，本地 inbox/backfill 兜底，断线指数退避；通用方案为 WebSocket/SSE 主动推送＋Transactional Outbox＋ACK＋重试/死信＋幂等消费。
+- 中军帐本地落地：新增 `src/outbox.js`（幂等入队、sent/acked/retry/dead 状态）；`delivery.post` 自动入队，回帖 ACK；`wake` 成功交付推进游标，失败/孤儿 batch 不推进游标并退避重试；适配器超时不计失败、熔断半开自愈。
+- `serve` 新增 `Broker.publish` 即时 SSE 推送并在发帖后立即 `wake.tick`；CLI `zjz send` 同样入队并触发唤醒。覆盖“桌面发帖、CLI 发帖、智能体回帖”三条路径。
+- 新增真实主动投递测试 `test/active_delivery.test.js`：消息入队→wake 一次派发→notify inbox 收到→outbox ACK；重复入队不重复派发。`npm test` 275/275。
+- 构建源提交 `fb7c416 feat(delivery): add reliable active dispatch outbox`；新 Setup SHA256 `B83E3B41B85F1333685A4D78B05BFD5588B731707526DC07230BC708A351CF50`，已安装并重启桌面后端。
+- 边界：本机产品仍需后台服务/桌面 App 保持运行；服务停止时本地无法主动推送，但 outbox 会保留待处理消息，服务恢复后续跑。
+- **P0 消息主动送达产品闭环（2026-11-13，构建源 `d20d080`）**：按 Huddo/可靠消息链改造完成——桌面端从 3 秒轮询升级为**全局 SSE 常驻订阅**（`/api/stream?slug=`，跨房推送，15 秒轮询只做断线兜底）；投递侧落 **幂等 delivery + 持久成员收件箱 + transactional outbox + ACK + 指数退避**，`delivery.reconcile` 从房间事实表增量补账，任何调用路径漏接都不丢；wake 批次结束立即释放单活租约，忙成员的新消息先写收件箱/队列，旧批次结束后自动续投且防重放；@短称匹配支持 `@MiMo → 总管MiMo / zjz-总管mimo-xxxxxx`；未读/未回超时自动开值班工单。红测 `test/message_delivery_live.test.js` 覆盖桌面 SSE、跨房即时推送、对账补账、短称提及、忙成员续投。全量 **280/280** 全绿；安装版真实 Electron DOM 验收：EventSource URL=`http://127.0.0.1:59245/api/stream?slug=...`，另一成员消息 **55ms** 进入桌面（门槛 2s，兜底轮询 15s），验收脚本 `trials/desktop-realtime-check.mjs`。安装包 `中军帐-Setup-0.1.0.exe` SHA256=`108A478D3DF7EB2232F43608609B09B8FD944E719009F496695688E0899B6D32`，已安装；`resources/src` 与构建源哈希一致，`app.asar` 内 renderer/index/preload/main 哈希一致。发布门禁仍按“发 N 回 N”连续实测验收，不以单次 55ms 推送替代回执 SLA。
+
+- **干净卸载重装复测＋首启 SSE 竞态修复（2026-11-13，构建源 `ec37179`/`6efa011`）**：按主人要求执行官方静默卸载→核对旧程序文件/卸载注册项清空→重装最新包→桌面真机测试。首次干净重装实测抓到新红：房间可打开但 SSE 未建立、连接“未连接”；根因是 `backend:ready` 可能在 renderer 注册回调前触发，且回调只刷新数据、未重建实时流。修复：main 保存 `backendReadyInfo`，preload 对 `api:backend-ready` 补取已错过事件并去重，renderer 在 `onBackendReady` 回调内强制 `await startRealtime()`；红测收紧为只检查回调内部。全量测试再次全绿。最终干净安装包 `中军帐-Setup-0.1.0.exe` SHA256=`EF20803135C31084060CBDEC2B87EF7C5E2016F34A860F0447C144949A9653EC`；安装目录 `resources/src` 与构建源哈希一致，`app.asar` 内 renderer/index/preload/main 均一致。桌面真机主动送达复测：EventSource URL=`http://127.0.0.1:64920/api/stream?slug=...`，另一成员消息 **54ms** 进入桌面（门槛 2s），连接“已连接”。桌面 App 已保持打开。备注：卸载后仅剩空 `resources` 目录，被无关 Hermes 视频监控 bash 进程的当前目录锁住；旧中军帐程序文件和注册项均已清除，未误杀其他项目进程。
