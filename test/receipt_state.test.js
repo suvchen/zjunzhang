@@ -167,3 +167,23 @@ test('哨兵8 手算对照：3 进 1 出终态 done，非法 2 条零新增', ()
   assert.equal(card.receipt_state, 'done', '终态 done');
   assert.equal(card.receipts.length, 3, '手算：3 条合法＋0 条非法＝3');
 });
+
+test('哨兵9 回执联动工单：完成回执自动交付，accept/close 全通', () => {
+  const home = tmpHome();
+  seedMembers(home, 'room_a', [MASTER, HERMES]);
+  const master = must(zjz.identity.create(home, '派单人'), 'identity master');
+  const r = must(autoOrderFromMessage(home, { room_id: 'room_a', msg_id: 'msg_t9', author: master.slug, text: '@zjz-hermes-0961206e 今天 22:00 前交 S13', now: NOW }), 'auto order');
+  assert.equal(r.created.length, 1);
+  const orderId = r.created[0].order_id;
+  must(applyReceipt(home, { msg_id: 'r1', author: HERMES, text: `${orderId} 完成`, now: NOW }), '完成回执');
+  const card = readCard(home, orderId);
+  assert.equal(card.status, 'delivered', 'done 回执自动交付（dispatched→delivered）');
+  assert.ok(card.delivered_at, '交付时间留痕');
+  // 幂等重放也自动补交付（掉账自愈）
+  const again = must(applyReceipt(home, { msg_id: 'r2', author: HERMES, text: `${orderId} 完成`, now: NOW }), '重放');
+  assert.equal(again.updated, false);
+  // 派单人验收→结单全通（close 前提＝回执 done 已满足）
+  must(zjz.order.accept(home, master.slug, orderId, '验收通过'), 'accept');
+  must(zjz.order.close(home, master.slug, orderId, '结单'), 'close');
+  assert.equal(readCard(home, orderId).status, 'closed');
+});

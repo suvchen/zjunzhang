@@ -74,6 +74,21 @@ export function findOrderForReceipt(home, { text, reply_to } = {}) {
   return best ? best.order : null;
 }
 
+// 回执 done 对应工单"已交付"：把 dispatched/claimed 自动推到 delivered，
+// 派单人验收（accept）与结单（close）闸才走得动（实弹抓到双轨脱节后立案）。
+function advanceOnDone(order) {
+  if (order.receipt_state === 'done' && (order.status === 'dispatched' || order.status === 'claimed')) {
+    const at = new Date().toISOString();
+    const from = order.status;
+    order.status = 'delivered';
+    order.delivered_at = at;
+    order.history = Array.isArray(order.history) ? order.history : [];
+    order.history.push({ at, action: 'deliver', by: order.assignee || 'system', from, to: 'delivered', note: 'receipt:done 自动交付' });
+    return true;
+  }
+  return false;
+}
+
 // 回执入账：认卡→状态机校验→落 receipt_state/receipts/history＋事件。认不到卡只留痕不落账。
 export function applyReceipt(home, payload = {}) {
   const text = String(payload.text || '');
@@ -89,7 +104,10 @@ export function applyReceipt(home, payload = {}) {
     return { ok: false, code: 'BAD_STATE', message: `回执状态 ${previous} 不可转 ${state}`, order_id: order.order_id, previous, state, updated: false };
   }
   if (previous === state) {
-    return { ok: true, order_id: order.order_id, state, previous, updated: false, idempotent: true };
+    // 同态幂等：不重复记账，但若 done 落账时没联动交付（历史掉账），重放顺手自愈。
+    const healed = advanceOnDone(order);
+    if (healed) writeOrderFile(home, order);
+    return { ok: true, order_id: order.order_id, state, previous, updated: false, idempotent: true, advanced: healed };
   }
   const at = now.toISOString();
   order.receipt_state = state;
@@ -97,6 +115,7 @@ export function applyReceipt(home, payload = {}) {
   order.receipts.push({ at, by: author, state, msg_id: payload.msg_id === undefined ? null : String(payload.msg_id), note: text.slice(0, 200) });
   order.history = Array.isArray(order.history) ? order.history : [];
   order.history.push({ at, action: `receipt:${state}`, by: author, from: previous, to: state, note: '' });
+  const advanced = advanceOnDone(order);
   writeOrderFile(home, order);
   let eventError = null;
   try {
@@ -111,7 +130,7 @@ export function applyReceipt(home, payload = {}) {
   } catch (error) {
     eventError = String(error && error.message ? error.message : error);
   }
-  return { ok: true, order_id: order.order_id, state, previous, updated: true, event_error: eventError };
+  return { ok: true, order_id: order.order_id, state, previous, updated: true, advanced, event_error: eventError };
 }
 
 // 超时升级改派：过期（due_at<now）＋未到 done＋未升级过 → 留痕＋负责人清空回 dispatched 可改派。幂等。
