@@ -40,8 +40,12 @@ export function parseDueAt(text, now = new Date()) {
   const at = (dayOffset, h, m) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + dayOffset, h, m, 0, 0).toISOString();
   // 时间标「回复于2026-11-13 19:05（UTC+08）｜」先剥掉：里面的钟点是发帖时刻，不是截止（实弹 seq204 抓到的误吃）。
   const t = String(text || '').replace(/^回复于[^\n｜|]*[｜|]\s*/, '');
-  const timeM = /([01]?\d|2[0-3])[:：]([0-5]\d)/.exec(t);
+  // 钟点须"认亲"才算截止：优先认后面紧跟"前/截止/内/之前/以前"标记的钟点；
+  // 无标记钟点仅在有日期词（今天/明天…）时兜底认第一个——叙述钟点（15:19 起渲）不吃截止。
+  const timeMatches = [...t.matchAll(/([01]?\d|2[0-3])[:：]([0-5]\d)/g)];
   const dayWord = /(明天|明日|明早|明晚|今天|今晚|今日)/.exec(t);
+  const marked = timeMatches.find((m) => /[前截止内]|之前|以前/.test(t.slice(m.index + m[0].length, m.index + m[0].length + 4))) || null;
+  const timeM = marked || (dayWord ? (timeMatches[0] || null) : null);
   if (timeM) {
     let h = Number(timeM[1]);
     const mi = Number(timeM[2]);
