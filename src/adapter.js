@@ -84,17 +84,39 @@ export function tsLabel(ts) {
   return `${local}（UTC${sign}${p(Math.floor(abs / 60))}:${p(abs % 60)}｜${ts}）`;
 }
 
-// 任务文本＝任务头＋resume 协议＋pending 消息正文（wake.js 传消息；无消息也必须可执行）
+// 任务文本＝任务头＋resume 协议＋pending 消息（v2 载荷指针化：大批次只带 seq 指针＋一行摘要，全文按需取阅——省 token 铁律：全文只存一处，消息全是手指）
 export function composeTask(payload = {}) {
   const p = payload && typeof payload === 'object' ? payload : {};
   const messages = Array.isArray(p.messages) ? p.messages : [];
   const head = typeof p.head === 'string' && p.head.trim() !== '' ? p.head.trim() : '你有未处理的消息（中军帐自动唤醒）。';
-  const lines = [head, '', resumeProtocol(p.slug, p.room_id), ''];
-  for (const m of messages) {
-    lines.push(`--- ${m.room_id || '?'} #${m.seq ?? '?'} ${m.author || ''} | ${tsLabel(m.ts)} ---`);
-    lines.push(String(m.text ?? '').trim());
-    lines.push('');
+  const totalLen = messages.reduce((s, m) => s + String(m.text ?? '').length, 0);
+  const pointerMode = messages.length > 3 || totalLen > 1500;
+
+  if (!pointerMode) {
+    const lines = [head, '', resumeProtocol(p.slug, p.room_id), ''];
+    for (const m of messages) {
+      lines.push(`--- ${m.room_id || '?'} #${m.seq ?? '?'} ${m.author || ''} | ${tsLabel(m.ts)} ---`);
+      lines.push(String(m.text ?? '').trim());
+      lines.push('');
+    }
+    return lines.join('\n');
   }
+
+  // 指针模式：消息正文不进 prompt
+  const seqs = messages.map((m) => Number(m.seq) || 0);
+  const firstSeq = Math.min(...seqs);
+  const lines = [head, '', resumeProtocol(p.slug, p.room_id), ''];
+  lines.push(`【载荷指针化·v2】本批 ${messages.length} 条消息只带指针与一行摘要，全文按需取阅（取全文再开工，勿凭摘要臆断）：`);
+  lines.push(`node bin/zjz.mjs --home V:/zjunzhang --slug ${p.slug || '<slug>'} read --room ${p.room_id || '<room>'} --after ${firstSeq - 1} --limit ${messages.length}`);
+  lines.push('任务卡详情：node bin/zjz.mjs --home V:/zjunzhang --slug <slug> order get <order_id>（有单号时）');
+  lines.push('');
+  for (const m of messages) {
+    const firstLine = String(m.text ?? '').split(/\r?\n/)[0].trim();
+    const summary = firstLine.length > 40 ? firstLine.slice(0, 40) + '…' : firstLine;
+    lines.push(`--- #${m.seq ?? '?'} ${m.author || ''} | ${tsLabel(m.ts)} | 摘要：${summary} ---`);
+  }
+  lines.push('');
+  lines.push('（铁律：回执一行制带时间标；详细数据凭 seq/单号取阅，不在回帖复述全文。）');
   return lines.join('\n');
 }
 
