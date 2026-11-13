@@ -185,14 +185,38 @@ function pendingMessages(home, slug) {
   return out.sort((a, b) => Number(a.seq) - Number(b.seq));
 }
 
-// wake_policy=mention：只有点名到它的消息才唤醒/入任务体（防误拉与旧消息堆积）；缺省 all。
-// 关键路径越权补丁（exec 与 tick 同一口径），Codex 可重构但两处必须一致。
-function filterByWakePolicy(registered, slug, messages) {
-  if (!registered || registered.wake_policy !== 'mention') return messages;
-  const handles = Array.isArray(registered.mention_handles) && registered.mention_handles.length > 0 ? registered.mention_handles : [slug];
+// wake_policy：显式 'all'＝兜底不过滤（开发期绷带/兼容）；默认（未设或 mention）＝相关过滤，
+// 四路相关才拉起：①@命中 ②消息 mentions 字段命中 ③订阅关键词命中 ④文本 ord 卡号命中本人的卡。
+// 无效唤醒趋近于零（§3.3 量化表）。关键路径越权补丁（exec 与 tick 同一口径），Codex 可重构但两处必须一致。
+function orderOwners(home) {
+  const map = new Map();
+  try {
+    const dir = path.join(homeDir(home), 'data', 'orders');
+    for (const f of fs.readdirSync(dir)) {
+      if (!f.endsWith('.json')) continue;
+      try {
+        const o = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+        if (o && o.order_id && o.assignee) map.set(o.order_id, o.assignee);
+      } catch { /* 坏卡跳过 */ }
+    }
+  } catch { /* 无单目录 */ }
+  return map;
+}
+
+export function filterRelevant(home, registered, slug, messages) {
+  if (registered && registered.wake_policy === 'all') return messages;
+  const handles = registered && Array.isArray(registered.mention_handles) && registered.mention_handles.length > 0 ? registered.mention_handles : [slug];
+  const subs = registered && Array.isArray(registered.subscriptions) ? registered.subscriptions : [];
+  const owners = orderOwners(home);
   return messages.filter((m) => {
     const text = String(m.text || '');
-    return handles.some((h) => text.includes(`@${h}`) || text.includes(h));
+    if (handles.some((h) => text.includes(`@${h}`) || text.includes(h))) return true; // ①@命中
+    if (Array.isArray(m.mentions) && m.mentions.some((x) => handles.includes(String(x)) || String(x) === slug)) return true; // ②mentions 字段命中
+    if (subs.some((k) => text.includes(k))) return true; // ③订阅命中
+    for (const t of text.match(/ord_[0-9a-f]{16}/g) || []) { // ④本人卡号命中
+      if (owners.get(t) === slug) return true;
+    }
+    return false;
   });
 }
 
@@ -361,7 +385,7 @@ export function exec(home, options = {}) {
     if (!fs.existsSync(path.join(homeDir(home), 'data', 'identities', slug, 'key.json'))) {
       return ok({ status: 'not_wirable', spawned: false, messages: 0, reason: '无身份（zjz member wire --slug ... --room ...）' });
     }
-    const messages = filterByWakePolicy(registered.member, slug, pendingMessages(home, slug));
+    const messages = filterRelevant(home, registered.member, slug, pendingMessages(home, slug));
     if (messages.length === 0 && options.force !== true) return ok({ status: 'idle', spawned: false, messages: 0 });
     const open = openBatchFor(home, slug);
     if (open) return ok({ status: 'batch_open', spawned: false, batch_id: open.batch_id, messages: open.messages.length });
@@ -470,7 +494,7 @@ export function tick(home, options = {}) {
       // 熔断闩锁＝停止派发（防监督环空转风暴）；升级开单归值班板（I48）。关键路径越权补丁，Codex 可重构但语义须在。
       const adState = adapter.state(home, { slug });
       if (adState.ok && adState.latched) continue;
-      const messages = filterByWakePolicy(registered, slug, pendingMessages(home, slug));
+      const messages = filterRelevant(home, registered, slug, pendingMessages(home, slug));
       if (messages.length === 0) continue;
       const child = dispatchAsync(home, { slug, force: true, timeout_ms: options.timeout_ms });
       if (child) launched.push({ slug, pid: child.pid, messages: messages.length });

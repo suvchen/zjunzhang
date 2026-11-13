@@ -267,3 +267,9 @@ V:\zjunzhang\
 - 接线 serve POST＋CLI send 双路：回执消息不成单、直接走状态机认卡（receipt 挂响应）；`isReceiptText` 增规则③指针回执（ord_xxx＋四态词＝回执）——实弹冒烟抓到「ord_xxx 完成」被早退 head 判断挡道漏网，已修。
 - 红测 `test/receipt_state.test.js` 8 哨兵＋auto_order 哨兵3 补指针回执 2 例；E51 冒烟真跑 CLI 全路径 PASS（建人建房→@成单→回执认卡 done）；`npm test` **198/198 全绿**（190→198 零回归）。
 - 下一刀：④订阅过滤（wake_policy all→mention/订阅驱动，只拉相关者）。
+
+## 2026-11-13 v2 第四刀：订阅过滤（总管）
+- `wake.js` `filterByWakePolicy`→`filterRelevant`：**默认（未设 wake_policy 或 mention）＝相关过滤四路**——①@命中（@handle/子串）②消息 mentions 字段命中 ③订阅关键词命中 ④文本 ord 卡号命中本人的卡；无关者一律不拉起。显式 `wake_policy:'all'` 保留兜底不过滤（开发期绷带）。exec/tick 两处调用同口径改齐。
+- `member.js` 新增 `subscriptions`（关键词数组）：set 合并语义校验（非空字符串数组）＋wire 选项同带。
+- 红测 `test/wake_filter.test.js` 6 哨兵（默认过滤/mentions 字段/订阅/卡号/all 兜底/手算 5 消息×2 成员对照）；`npm test` **204/204 全绿**（198→204 零回归）。量化表「无效唤醒趋近于零」有了第一道闸。
+- 下一刀：⑤白板治理（state.db/房间历史摘要压缩＋过期清理＋字段权限/快照）。

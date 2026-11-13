@@ -121,6 +121,10 @@ function validate(payload) {
     if (!Array.isArray(p.mention_handles) || p.mention_handles.some((x) => typeof x !== 'string' || x.trim() === '')) fail('BAD_INPUT', 'mention_handles 必须是非空字符串数组');
     record.mention_handles = p.mention_handles.map((x) => x.trim());
   }
+  if (p.subscriptions !== undefined) {
+    if (!Array.isArray(p.subscriptions) || p.subscriptions.some((x) => typeof x !== 'string' || x.trim() === '')) fail('BAD_INPUT', 'subscriptions 必须是非空字符串数组');
+    record.subscriptions = p.subscriptions.map((x) => x.trim());
+  }
   return record;
 }
 
@@ -299,6 +303,7 @@ export function wire(home, options = {}) {
       instructions: options.instructions,
       wake_policy: options.wake_policy,
       mention_handles: options.mention_handles,
+      subscriptions: options.subscriptions,
       provider: options.provider,
     });
     if (!setRes.ok) fail(setRes.code, setRes.message);
