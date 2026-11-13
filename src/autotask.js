@@ -31,7 +31,9 @@ export function isReceiptText(text) {
   if (!head) return false;
   const oneLine = new RegExp(`^${head}(?:[（(【\\[][^）)】\\]]{0,30}[）)】\\]])?[！!。.．~～\\s]*$`, 'i');
   if (oneLine.test(t)) return true;
-  return t.includes('回执') && t.length <= 100; // 含回执字样的代答合并回执（长文非一行制，第三刀接手治理）
+  // ②四态起头＋含「回执」字样＋四态词后不接实词（前瞻闸：「完成回执机制」是任务不是回执）＋≤100 字
+  if (new RegExp(`^${head}(?![\\u4e00-\\u9fffA-Za-z0-9])`).test(t) && t.includes('回执') && t.length <= 100) return true;
+  return false;
 }
 
 // 截止解析：今天/明天 H:MM、明早/今晚、N小时/N分钟、裸时间（过点顺延明天）、缺省+24h

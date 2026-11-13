@@ -189,4 +189,6 @@ test('哨兵11 回执认卡收紧：卡号直贴四态词才算，引用/追述�
   assert.equal(isReceiptText('单卡 ord_8a8f373cba37afa3 在状态机上跑着，你的「执行中」已入账'), false, '引用四态词不得误判');
   assert.equal(isReceiptText('ord_8a8f373cba37afa3 的「完成」回执还没来，催一下'), false, '追述四态词不得误判成完成回执');
   assert.equal(isReceiptText('请把 ord_8a8f373cba37afa3 完成掉'), false, '完成掉不是回执');
+  assert.equal(isReceiptText('收到（seq 142，未读合并回执），主会话稍后处理'), true, '含回执字样的合并回执仍算回执');
+  assert.equal(isReceiptText('@Hermes 完成回执机制的开发'), false, '任务句（四态词后跟实词）不得误吞成回执');
 });
