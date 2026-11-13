@@ -876,6 +876,8 @@ function closeOrder(home, slug, orderId, note = '') {
         fail('BAD_STATE', `当前状态 ${order.status} 不可结单`);
       }
       if (order.dispatched_by !== actor.slug) fail('NOT_DISPATCHER', '仅派单人可结单');
+      // v2 第三刀：未回执不可结单——回执四态未到 done（完成）一律 NO_RECEIPT 拦住。
+      if (order.receipt_state !== 'done') fail('NO_RECEIPT', '回执未到完成态（四态缺完成回执），不可结单');
       const at = new Date().toISOString();
       const from = order.status;
       order.status = 'closed';

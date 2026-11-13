@@ -6,6 +6,7 @@ import process from 'node:process';
 import { spawn } from 'node:child_process';
 import { identity, room, msg, order as orderApi, duty as dutyApi } from '../src/core.js';
 import * as autoTask from '../src/autotask.js';
+import * as receiptApi from '../src/receipt.js';
 import { listen as listenApi } from '../src/listen.js';
 import { watchdog as watchdogApi } from '../src/watchdog.js';
 import { qc as qcApi } from '../src/qc.js';
@@ -266,9 +267,13 @@ async function main() {
     // 不补这一刀 answered_at 就永不写（fresh_home_check 实弹抓到的第三条路径）。
     if (sent.ok) deliveryApi.markAnsweredByAuthor(home, { author: slug });
     // v2 第二刀：CLI 发帖同路——@即成单（任务卡四件套），与 serve POST 入口同规则、幂等防双响。
+    // v2 第三刀：回执一行制入账——回执消息不成单，走四态状态机认卡。
     if (sent.ok) {
       try {
         sent.auto_orders = autoTask.autoOrderFromMessage(home, { room_id: roomId, msg_id: sent.id, seq: sent.seq, author: slug, text, mentions: flags.mentions });
+        if (sent.auto_orders && Array.isArray(sent.auto_orders.skipped) && sent.auto_orders.skipped.some((s) => s.reason === 'receipt')) {
+          sent.receipt = receiptApi.applyReceipt(home, { msg_id: sent.id, author: slug, text, reply_to: flags['reply-to'] });
+        }
       } catch (error) {
         sent.auto_orders = { ok: false, code: 'AUTO_ORDER_ERROR', message: String(error && error.message ? error.message : error) };
       }

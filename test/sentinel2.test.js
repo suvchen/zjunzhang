@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as zjz from '../src/core.js';
+import { applyReceipt } from '../src/receipt.js';
 
 function tmpHome() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zjz-m2-'));
@@ -52,11 +53,12 @@ test('T8 I8 工单状态机非法跃迁一律拒绝', () => {
 
   const accepted = must(zjz.order.accept(home, id.slug, order.order_id, '验收通过'), 'accept');
   assert.equal(accepted.status, 'accepted');
+  must(applyReceipt(home, { msg_id: 's2-receipt', author: id.slug, text: `${order.order_id} 完成` }), 'done receipt');
   const closed = must(zjz.order.close(home, id.slug, order.order_id, '结单'), 'close');
   assert.equal(closed.status, 'closed');
 
   const history = must(zjz.order.get(home, order.order_id), 'get').order.history;
-  assert.deepEqual(history.map((h) => h.action), ['dispatch', 'claim', 'deliver', 'accept', 'close']);
+  assert.deepEqual(history.map((h) => h.action), ['dispatch', 'claim', 'deliver', 'accept', 'receipt:done', 'close']);
 });
 
 // ---------- T9 I9 ----------

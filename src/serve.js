@@ -14,6 +14,7 @@ import { member as memberApi } from './member.js';
 import { listen as listenApi } from './listen.js';
 import { appendEvent } from './events.js';
 import * as autoTask from './autotask.js';
+import * as receiptApi from './receipt.js';
 
 const DEFAULT_PORT = 8788;
 const POLL_MS = 100;
@@ -738,14 +739,19 @@ function makeHandler(home, broker) {
         // v2 第二刀：@即成单——消息进房即自动开任务卡（ID/负责人/截止/验收四件套），
         // 全文只存卡内（白板层）；成单失败不拦发消息，错误随响应落证。
         let autoOrders = null;
+        let receiptResult = null;
         if (result.ok) {
           try {
             autoOrders = autoTask.autoOrderFromMessage(home, { room_id: roomId, msg_id: result.id, seq: result.seq, author: body.slug, text: body.text, mentions: body.mentions });
+            // v2 第三刀：回执一行制入账——回执消息不成单，直接走四态状态机认卡。
+            if (autoOrders && Array.isArray(autoOrders.skipped) && autoOrders.skipped.some((s) => s.reason === 'receipt')) {
+              receiptResult = receiptApi.applyReceipt(home, { msg_id: result.id, author: body.slug, text: body.text, reply_to: body.reply_to });
+            }
           } catch (error) {
             autoOrders = { ok: false, code: 'AUTO_ORDER_ERROR', message: String(error && error.message ? error.message : error) };
           }
         }
-        json(response, result.ok ? 200 : statusFor(result.code), result.ok ? { ...result, auto_orders: autoOrders } : result);
+        json(response, result.ok ? 200 : statusFor(result.code), result.ok ? { ...result, auto_orders: autoOrders, receipt: receiptResult } : result);
         return;
       }
       const streamMatch = url.pathname.match(/^\/api\/rooms\/([^/]+)\/stream$/);

@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import * as zjz from '../src/core.js';
+import { applyReceipt } from '../src/receipt.js';
 
 let qc = null;
 let events = null;
@@ -213,6 +214,7 @@ test('T25 I22 工单/换班/质检动作一一落事件', () => {
   must(zjz.order.claim(home, worker.slug, order.order_id), 'claim');
   must(zjz.order.deliver(home, worker.slug, order.order_id, 'delivered'), 'deliver');
   must(zjz.order.accept(home, master.slug, order.order_id, 'accepted'), 'accept');
+  must(applyReceipt(home, { msg_id: 'm3-receipt', author: worker.slug, text: `${order.order_id} 完成` }), 'done receipt');
   must(zjz.order.close(home, master.slug, order.order_id, 'closed'), 'close');
 
   must(zjz.duty.set(home, master.slug, { mode: 'oncall', project: 'M3' }), 'duty master');

@@ -260,3 +260,10 @@ V:\zjunzhang\
 - 红测先行 `test/auto_order.test.js` 10 哨兵（四件套落卡/截止矩阵/回执不成单/不该成单/幂等/多人分卡/验收提取/短称含糊/空集合坏数据不崩/手算对照 3 进 2 出）；修一刀：回执一行制正则括注组漏写可选（裸「收到」漏判）→已修。`npm test` **190/190 全绿**（180→190 零回归）。
 - 下一刀：③回执四态状态机（未回执不可 close、超时自动升级改派）。
 - 实弹补记：房讯 seq204 首发抓漏 E51（bin 漏 import，语法检查照绿）→已修＋补单（ord_8a8f373cba37afa3 落卡，负责人 Codex）；时间标钟点误吃截止已修（parseDueAt 先剥时间标）。
+
+## 2026-11-13 v2 第三刀：回执四态状态机＋开发心跳机制（总管）
+- **心跳机制**（东家令"要能一直开发下去，别几分钟就停住"）：`scripts/dev-heartbeat.mjs` 后台挂 5 分钟跳，到点进程退出＝完成通知＝唤醒总管→记进度→重开心跳→继续下一刀；2 分钟自检实测 ARMED→WAKE→唤醒准点，东家验收"5 分钟档可以"；机制入 HANDOFF §七（每次醒来四步固定动作）。
+- **第三刀**：新增 `src/receipt.js` 四态状态机（收到/执行中/完成/阻塞）——认卡两路（文本 ord 号直认／reply_to 经 trace_id）；强制流转（同态幂等 updated:false、非法一律 BAD_STATE 不改库）；`escalateOverdue` 超时升级改派（escalated_at 留痕＋assignee 清空回 dispatched＋reassign_from 留旧人，幂等）。`core.closeOrder` 增 **NO_RECEIPT 闸**＝回执未到完成态不可结单（排 status/dispatcher 闸后，保住旧哨兵 BAD_STATE 语义）；m3/sentinel2 旧用例补完成回执＋历史序列断言加 receipt:done。
+- 接线 serve POST＋CLI send 双路：回执消息不成单、直接走状态机认卡（receipt 挂响应）；`isReceiptText` 增规则③指针回执（ord_xxx＋四态词＝回执）——实弹冒烟抓到「ord_xxx 完成」被早退 head 判断挡道漏网，已修。
+- 红测 `test/receipt_state.test.js` 8 哨兵＋auto_order 哨兵3 补指针回执 2 例；E51 冒烟真跑 CLI 全路径 PASS（建人建房→@成单→回执认卡 done）；`npm test` **198/198 全绿**（190→198 零回归）。
+- 下一刀：④订阅过滤（wake_policy all→mention/订阅驱动，只拉相关者）。
