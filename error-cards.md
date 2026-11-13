@@ -173,5 +173,10 @@
 - 哨兵：凡接线改动，交付前必须补一条端到端冒烟**走该条路径**（CLI send / API POST 实发一条看返回挂件）；语法检查≠可执行。同类任务开工先查本卡。
 - 附案（同发）：时间标「回复于…19:05｜」里的钟点被截止解析误吃成裸时间——凡解析正文内时间语义，先剥时间标前缀（已修 parseDueAt＋哨兵2 补 2 条）。
 
+## E52 PowerShell 重编码吞工具 stdout＝中文 mojibake（2026-11-13 A/B 台架）
+- 症状：opt.mjs 的 UTF-8 中文输出经 PowerShell 管道捕获后乱码（mojibake），产物损坏到要重建。
+- 根因：PS 5.1 管道/重定向按本机代码页重编码，UTF-8 无 BOM 中文必伤（与"PS 读 UTF-8 无 BOM 脚本乱"同源，这次伤的是 stdout）。
+- 哨兵：捕获工具 stdout 落盘一律让**工具自存文件**（opt.mjs 自带 --file 输出件），或用 Node spawnSync(encoding:'utf8') 捕获；PS 只当启动器，不当搬运工。开工先查本卡。
+
 现象（2026-11-11 13:36 复核 E47）：冻结包安装包 13:17:52（SHA256 `6007FA07…`，源码对应 commit `93b2c0f`）、zip 13:19:34。但 13:33:18 安装目录 `%LOCALAPPDATA%\Programs\zjunzhang-desktop\resources\{app.asar,src\*}` 被整体换成 `26ccd98` 树：asar 内 renderer.js 与 `26ccd98:desktop/renderer.js` 逐字符相同（仅多一个开头空行），`src/serve.js`、`src/core.js` 与 `26ccd98` 的 blob 哈希完全一致。实测后果：主人桌面上 `POST /api/rooms/delete` 返回 `400 缺 by`（＝路由存在），而冻结包里没有这个路由——**用户正在用的产品不是已发布的那个包**，任何「UI 全链 PASS」都说不清跑在哪个产物上。
 防：① 装到用户机器只能走「打包→安装包哈希→安装」，禁手工覆盖 `resources`；② 万一手改，必须当场把新 asar 的 SHA256 和来源 commit 写进房间；③ 复核记录必须指明对象（冻结包 or 安装目录），二者分叉时以安装目录为准并标「无发布哈希、不可发布」。

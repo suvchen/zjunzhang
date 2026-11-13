@@ -293,3 +293,8 @@ V:\zjunzhang\
 - **截止解析修刀**（实弹两张卡中招后立案）：叙述钟点（"15:19 起渲""14:00 裸测"）不再吃截止——钟点须"认亲"：带前/截止/内标记优先，无标记仅在有日期词时兜底；哨兵2 补 3 例，npm test 214/214 全绿。
 - A/B 比武勘路：H3_Prompt_Writer 8765 无监听（僵进程）、GPU 37.7/49G 仍被金来批占（IQ3 不启）；已探明 H3 支持 Custom OpenAI-compatible 端点（可指 CCR/MiMo 免本地模型）——实跑排下一跳。
 - **E51 冒烟固化常驻哨兵**：`test/cli_e2e.test.js` 两条真跑 CLI 全链（@成单→指针回执认卡；whiteboard 五命令含 FORBIDDEN 拦），npm test **216/216 全绿**（214→216）。A/B 比武已交分身台架后台跑（产物落 .work/ab-bench/）。房内 seq208 督战帖暂无回执（Hermes 渲染忙/唤醒链旧病，续盯）。
+
+## 2026-11-13 A/B 比武完场（optimizer vs H3_Prompt_Writer，分身台架）
+- 同题 S5 会商段改造，双路均过双校验（台词「诸位——三十七路兵马，怎么个打法？」逐字保真；产出均为可直喂完整提示词）。
+- **选型：宣传片提示词流水线用 A（prompt-optimizer）**——保住结构化中文格式＋负面约束＋锁脸座次，还加帧级量化；注意其体量膨胀、推断细节需人工核锚。B（H3）仅直喂 MiniMax H3 时用，须补回禁止项（负面约束全丢、有 correction 残迹）。
+- 产物：`V:\zjunzhang\.work\ab-bench\`（input-S5.md/opt-out.md/h3-out.md/verdict.md/log.txt 等）。踩坑入错误卡 E52（PS 重编码吞 opt stdout）。
