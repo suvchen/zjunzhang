@@ -25,8 +25,8 @@ function cleanText(text) {
 export function isReceiptText(text) {
   const t = cleanText(text);
   if (!t) return false;
-  // ③一行制指针回执：ord_xxx ＋ 四态关键词（如「ord_xxx 完成」）——卡号即指针，认卡入账
-  if (/ord_[0-9a-f]{16}/.test(t) && /(收到|收讫|已读|执行中|进行中|在做|完成|已交付|交货|阻塞|卡住|受阻)/.test(t)) return true;
+  // ③一行制指针回执：卡号【直贴】四态词才算（如「ord_xxx 完成」）——引用/追述/完成掉 一律不算
+  if (/ord_[0-9a-f]{16}\s*[：:]?\s*(已收到|收到|收讫|已读|已完成|已交付|完成|执行中|进行中|在做|交货|阻塞|卡住|受阻)(?![\u4e00-\u9fffA-Za-z0-9])/.test(t)) return true;
   const head = RECEIPT_KEYWORDS.find((k) => t.toLowerCase().startsWith(k.toLowerCase()));
   if (!head) return false;
   const oneLine = new RegExp(`^${head}(?:[（(【\\[][^）)】\\]]{0,30}[）)】\\]])?[！!。.．~～\\s]*$`, 'i');

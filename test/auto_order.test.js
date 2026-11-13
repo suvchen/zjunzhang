@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { autoOrderFromMessage, parseDueAt, extractAcceptance } from '../src/autotask.js';
+import { autoOrderFromMessage, parseDueAt, extractAcceptance, isReceiptText } from '../src/autotask.js';
 
 function tmpHome() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zjz-autotask-'));
@@ -180,4 +180,13 @@ test('哨兵10 手算对照：3 进 2 出，逐条对程序总计', () => {
   assert.equal(total, 2, '手算：1+0+1=2');
   assert.deepEqual(holders.sort(), [HERMES, CODEX].sort());
   assert.equal(ordersOnDisk(home).length, 2);
+});
+
+test('哨兵11 回执认卡收紧：卡号直贴四态词才算，引用/追述不误判', () => {
+  assert.equal(isReceiptText('ord_8a8f373cba37afa3 执行中。①进度过半'), true, '一行制回执（卡号直贴四态词）');
+  assert.equal(isReceiptText('ord_8a8f373cba37afa3 完成'), true);
+  assert.equal(isReceiptText('ord_8a8f373cba37afa3：收到'), true);
+  assert.equal(isReceiptText('单卡 ord_8a8f373cba37afa3 在状态机上跑着，你的「执行中」已入账'), false, '引用四态词不得误判');
+  assert.equal(isReceiptText('ord_8a8f373cba37afa3 的「完成」回执还没来，催一下'), false, '追述四态词不得误判成完成回执');
+  assert.equal(isReceiptText('请把 ord_8a8f373cba37afa3 完成掉'), false, '完成掉不是回执');
 });
