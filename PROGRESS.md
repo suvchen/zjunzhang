@@ -298,3 +298,8 @@ V:\zjunzhang\
 - 同题 S5 会商段改造，双路均过双校验（台词「诸位——三十七路兵马，怎么个打法？」逐字保真；产出均为可直喂完整提示词）。
 - **选型：宣传片提示词流水线用 A（prompt-optimizer）**——保住结构化中文格式＋负面约束＋锁脸座次，还加帧级量化；注意其体量膨胀、推断细节需人工核锚。B（H3）仅直喂 MiniMax H3 时用，须补回禁止项（负面约束全丢、有 correction 残迹）。
 - 产物：`V:\zjunzhang\.work\ab-bench\`（input-S5.md/opt-out.md/h3-out.md/verdict.md/log.txt 等）。踩坑入错误卡 E52（PS 重编码吞 opt stdout）。
+
+## 2026-11-13 晚 v2 闭环真环境实弹铁证（总管）
+- Hermes seq209 指针回执（`ord_4a88d6417ad65187 执行中`）经消息入口**自动认卡落账**：card.receipt_state=in_progress＋history 留痕——@成单→送达→回执→状态机五刀端到端转通，真环境无需补单。
+- Hermes 组片接单：22:00 前交 组片→字幕单烤→预验→呈东家；16/16 段确认，S13 三案裁决撤回。
+- auto-courier2 已亡且脚本未寻获：裁决不重建（心跳 5min 查房＋产品值班工单兜底），口径记 HANDOFF §3.2；房内 @未回 10 分钟由心跳督战。
