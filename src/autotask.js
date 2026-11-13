@@ -36,7 +36,8 @@ export function isReceiptText(text) {
 export function parseDueAt(text, now = new Date()) {
   const base = new Date(now);
   const at = (dayOffset, h, m) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + dayOffset, h, m, 0, 0).toISOString();
-  const t = String(text || '');
+  // 时间标「回复于2026-11-13 19:05（UTC+08）｜」先剥掉：里面的钟点是发帖时刻，不是截止（实弹 seq204 抓到的误吃）。
+  const t = String(text || '').replace(/^回复于[^\n｜|]*[｜|]\s*/, '');
   const timeM = /([01]?\d|2[0-3])[:：]([0-5]\d)/.exec(t);
   const dayWord = /(明天|明日|明早|明晚|今天|今晚|今日)/.exec(t);
   if (timeM) {

@@ -259,3 +259,4 @@ V:\zjunzhang\
 - 接线：serve.js `POST /api/rooms/:id/messages` 入口＋`bin/zjz.mjs send` CLI 同路，成单结果挂响应 `auto_orders`，成单失败不拦发消息（错误落证）；**core.js 未动**（防与 Codex 撞车）。
 - 红测先行 `test/auto_order.test.js` 10 哨兵（四件套落卡/截止矩阵/回执不成单/不该成单/幂等/多人分卡/验收提取/短称含糊/空集合坏数据不崩/手算对照 3 进 2 出）；修一刀：回执一行制正则括注组漏写可选（裸「收到」漏判）→已修。`npm test` **190/190 全绿**（180→190 零回归）。
 - 下一刀：③回执四态状态机（未回执不可 close、超时自动升级改派）。
+- 实弹补记：房讯 seq204 首发抓漏 E51（bin 漏 import，语法检查照绿）→已修＋补单（ord_8a8f373cba37afa3 落卡，负责人 Codex）；时间标钟点误吃截止已修（parseDueAt 先剥时间标）。

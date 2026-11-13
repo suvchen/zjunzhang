@@ -5,6 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { spawn } from 'node:child_process';
 import { identity, room, msg, order as orderApi, duty as dutyApi } from '../src/core.js';
+import * as autoTask from '../src/autotask.js';
 import { listen as listenApi } from '../src/listen.js';
 import { watchdog as watchdogApi } from '../src/watchdog.js';
 import { qc as qcApi } from '../src/qc.js';

@@ -63,6 +63,8 @@ test('哨兵2 截止解析矩阵：今天/明天/明早/今晚/小时/裸时间�
   assert.equal(parseDueAt('22:00 前', NOW), d(0, 22, 0), '裸时间未过点→当天');
   assert.equal(parseDueAt('09:00 前', NOW), d(1, 9, 0), '裸时间已过点→顺延明天');
   assert.equal(parseDueAt('越快越好', NOW), new Date(NOW.getTime() + 24 * 3600000).toISOString(), '无时间信息→缺省24h');
+  assert.equal(parseDueAt('回复于2026-11-13 09:55（UTC+08）｜今天 22:00 前交', NOW), d(0, 22, 0), '时间标钟点不吃截止');
+  assert.equal(parseDueAt('回复于2026-11-13 09:55（UTC+08）｜尽快交', NOW), new Date(NOW.getTime() + 24 * 3600000).toISOString(), '只剩时间标→缺省24h，不吃 09:55');
 });
 
 test('哨兵3 回执不成单：四态一行制与代答回执都不产卡', () => {
