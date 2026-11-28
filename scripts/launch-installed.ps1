@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'SilentlyContinue'
 $root = 'V:\zjunzhang'
+if ($env:ZJZ_HOME) { $root = $env:ZJZ_HOME }
 $log = "$root\.work\launch-installed.log"
 function Log($m) { Add-Content -Path $log -Value ("[{0}] {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m) -Encoding UTF8 }
 Log '--- launch begin ---'
@@ -9,11 +10,13 @@ if (-not (Test-Path $node)) { $node = (Get-Command node.exe).Source }
 Log "node=$node"
 
 # find installed client exe (ASCII auto-detect, no Chinese literals)
-$dir = 'D:\zjz\zjunzhang-desktop'
+$dirs = @('D:\zjz\zjunzhang-desktop', "$env:LOCALAPPDATA\Programs\zjunzhang-desktop", $PSScriptRoot)
+$dir = $null
 $exe = $null
-if (Test-Path $dir) {
-  $c = Get-ChildItem $dir -Filter '*.exe' | Where-Object { $_.Name -notmatch 'uninstall|update|elevate' } | Sort-Object Length -Descending | Select-Object -First 1
-  if ($c) { $exe = $c.FullName }
+foreach ($candidate in $dirs) {
+  if (-not (Test-Path $candidate)) { continue }
+  $c = Get-ChildItem $candidate -Filter '*.exe' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'uninstall|update|elevate' } | Sort-Object Length -Descending | Select-Object -First 1
+  if ($c -and $c.Length -gt 1000000) { $dir = $candidate; $exe = $c.FullName; break }
 }
 Log "exe=$exe"
 
@@ -29,6 +32,7 @@ if (-not (Test-Backend)) {
 Log ("backend_up=" + (Test-Backend))
 
 if (-not $exe) { Log 'NO-EXE-FOUND'; exit 1 }
+$env:ZJZ_HOME = $root
 $env:ZJZ_API = 'http://127.0.0.1:8888'
 Log 'starting client'
 Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Normal

@@ -25,7 +25,14 @@ function probeHealth(baseUrl) {
     const req = http.get(new URL('/api/health', baseUrl), (res) => {
       let body = '';
       res.on('data', (chunk) => { body += chunk; });
-      res.on('end', () => resolve(res.statusCode === 200));
+      res.on('end', () => {
+        if (res.statusCode !== 200) return resolve(false);
+        try {
+          const health = JSON.parse(body || '{}');
+          // 只认本产品后端：8888 上可能是别的服务，接上会让所有接口返回 BAD_JSON
+          resolve(!health.service || health.service === 'zjz-serve');
+        } catch { resolve(false); }
+      });
     });
     req.setTimeout(1000, () => { req.destroy(); resolve(false); });
     req.on('error', () => resolve(false));
@@ -71,16 +78,29 @@ async function ensureBackend() {
       detached: false, stdio: 'ignore', windowsHide: true,
       env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', ZJZ_HOME: home },
     });
-    for (let i = 0; i < 40; i += 1) {
+    for (let i = 0; i < 80; i += 1) {
       if (await probeHealth(baseUrl)) {
         API_BASE = baseUrl;
         return { baseUrl, started: true, cli };
       }
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
-    // 兜底：本机可能已有别的后端在跑（spawn 会被 ALREADY_RUNNING 拒掉）——逐一探活，探到就直连
-    for (const fallback of [process.env.ZJZ_API, 'http://127.0.0.1:8888', 'http://127.0.0.1:8788', `http://127.0.0.1:${(JSON.parse((await runNode(cli, ['--home', home, 'serve', 'status'], home)).stdout || '{}').lease || {}).port || 0}`]) {
-      if (fallback && !fallback.endsWith(':0') && await probeHealth(fallback)) {
+    // 兜底：本机可能已有后端在跑（spawn 被 ALREADY_RUNNING 拒掉）——先认自家租约端口，再认惯例端口。
+    // status 输出不保证是纯 JSON：解析失败只放弃租赁端口这一路，不能让整条兜底链失效。
+    let leasePort = 0;
+    try {
+      const statusOut = await runNode(cli, ['--home', home, 'serve', 'status'], home);
+      const leaseStatus = JSON.parse(statusOut.stdout || '{}');
+      leasePort = Number((leaseStatus && leaseStatus.lease && leaseStatus.lease.port) || 0);
+    } catch { leasePort = 0; }
+    const fallbacks = [
+      leasePort ? `http://127.0.0.1:${leasePort}` : '',
+      process.env.ZJZ_API || '',
+      'http://127.0.0.1:8888',
+      'http://127.0.0.1:8788',
+    ].filter((url, idx, all) => url && all.indexOf(url) === idx);
+    for (const fallback of fallbacks) {
+      if (await probeHealth(fallback)) {
         API_BASE = fallback;
         return { baseUrl: fallback, started: false, attached: true };
       }
