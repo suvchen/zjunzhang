@@ -78,6 +78,13 @@ async function ensureBackend() {
       }
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
+    // 兜底：本机可能已有别的后端在跑（spawn 会被 ALREADY_RUNNING 拒掉）——逐一探活，探到就直连
+    for (const fallback of [process.env.ZJZ_API, 'http://127.0.0.1:8888', 'http://127.0.0.1:8788', `http://127.0.0.1:${(JSON.parse((await runNode(cli, ['--home', home, 'serve', 'status'], home)).stdout || '{}').lease || {}).port || 0}`]) {
+      if (fallback && !fallback.endsWith(':0') && await probeHealth(fallback)) {
+        API_BASE = fallback;
+        return { baseUrl: fallback, started: false, attached: true };
+      }
+    }
     await runNode(cli, ['--home', home, 'serve', 'stop'], home);
     backendProc = null;
     return { baseUrl, started: false, reason: `后端未在 ${baseUrl} 就绪` };
